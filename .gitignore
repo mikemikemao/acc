@@ -1,0 +1,49 @@
+# ---------- 编辑器 ----------
+.vscode/
+.idea/
+*.code-workspace
+*.suo
+*.user
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.coverage.*
+pip-wheel-metadata/
+
+# ---------- Jupyter ----------
+.ipynb_checkpoints/
+
+# ---------- C/C++ ----------
+*.o
+*.obj
+*.so
+*.a
+*.exe
+*.out
+*.dSYM/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+
+# ---------- 日志与临时文件 ----------
+*.log
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
