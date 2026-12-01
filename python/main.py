@@ -1,4 +1,15 @@
 import argparse
+import sys
+from config import Config,SUPPORTED_PROVIDERS
+from agentbook.providers.resolution import resolve_backend
+import logging
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
 def main():
     """Main function"""
@@ -23,6 +34,67 @@ def main():
     """,
         formatter_class=argparse.RawDescriptionHelpFormatter
     )
+    parser.add_argument(
+        "--mode",
+        choices=["single", "ablation", "interactive"],
+        default="interactive",
+        help="运行模式：single=单任务，ablation=消融实验，interactive=交互式（默认）"
+    )
+    parser.add_argument(
+        "--task",
+        type=str,
+        help="要执行的任务/问题（用于 single 模式；不提供则从示例任务中选择）"
+    )
+    parser.add_argument(
+        "--context-mode",
+        choices=["full", "no_history", "no_reasoning", "no_tool_calls", "no_tool_results"],
+        default="full",
+        help="single 模式下的上下文模式：full=完整；no_history=无历史消息；"
+             "no_reasoning=无思考过程；no_tool_calls=无工具定义；no_tool_results=无工具执行结果"
+    )
+    parser.add_argument(
+        "--ablation-modes",
+        nargs="+",
+        choices=["full", "no_history", "no_reasoning", "no_tool_calls", "no_tool_results"],
+        help="消融实验中要测试的上下文模式（默认测试全部五种）"
+    )
+    parser.add_argument(
+        "--cases",
+        type=int,
+        default=1,
+        help="消融实验运行的案例数量（默认 1；>1 时在多个示例任务上做跨模式对照）"
+    )
+    parser.add_argument(
+        "--provider",
+        choices=SUPPORTED_PROVIDERS,
+        default=Config.LLM_PROVIDER,
+        help="LLM 提供商（默认读取 .env 的 LLM_PROVIDER，未设置时为 doubao；openrouter 或缺失主 key 时经 OpenRouter 兜底；ollama 为本地免费）"
+    )
+    parser.add_argument(
+        "--model",
+        type=str,
+        help="使用的模型名称（可选，不指定则使用该提供商的默认模型）"
+    )
+    parser.add_argument(
+        "--api-key",
+        type=str,
+        help="LLM 提供商的 API Key（也可通过对应环境变量设置，例如 DASHSCOPE_API_KEY、SILICONFLOW_API_KEY、ARK_API_KEY、MOONSHOT_API_KEY、DEEPSEEK_API_KEY 或 ZHIPU_API_KEY；缺失主 key 时可用 OPENROUTER_API_KEY 兜底）"
+    )
+    parser.add_argument(
+        "--output",
+        type=str,
+        help="结果输出文件路径（single 模式为 JSON 结果，ablation 模式为原始结果 JSON）"
+    )
+    args = parser.parse_args()
+
+    # The registry knows each provider's key variables, the OpenRouter fallback
+    # and which providers need no key at all, so resolve through it rather than
+    # maintaining a per-provider chain here. An explicit --api-key still wins.
+    try:
+        backend = resolve_backend(args.provider, model=args.model, api_key=args.api_key)
+    except ValueError as exc:
+        logger.error(str(exc))
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()

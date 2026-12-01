@@ -343,3 +343,15 @@ bash
 
 python3 -m pytest --version
 # pytest 8.x.x
+
+# pip install python-dotenv
+
+# vscode settings.json
+    "code-runner.executorMap": {
+        "python": "python3 -u"
+    },
+    "python.defaultInterpreterPath": "/home/pirate/venvs/py313/bin/python",
+    "python.terminal.activateEnvironment": true,
+    "code-runner.executorMap": {
+        "python": "/home/pirate/venvs/acc/bin/python -u"
+    }
