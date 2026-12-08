@@ -60,6 +60,9 @@ class Config:
 
     SILICONFLOW_API_KEY: str = os.getenv("SILICONFLOW_API_KEY", "")
     SILICONFLOW_BASE_URL: str = "https://api.siliconflow.cn/v1"
+
+    MAAS_API_KEY: str = os.getenv("MAAS_API_KEY", "")
+    MAAS_BASE_URL: str = "https://maas.hikvision.com.cn/v1"
     
     ARK_API_KEY: str = os.getenv("ARK_API_KEY", "")
     ARK_BASE_URL: str = "https://ark.cn-beijing.volces.com/api/v3"

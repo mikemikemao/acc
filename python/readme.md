@@ -333,6 +333,8 @@ sudo apt install -y python3-venv python3-pip
 python3 -m venv ~/venvs/py313
 source ~/venvs/py313/bin/activate
 pip install pytest
+python -m pip install python-dotenv
+/home/pirate/venvs/acc/bin/python -m pip install pytest python-dotenv requests openai
 
 # 方案 B：用户级安装（不动系统，够用）
 pip3 install --user pytest
@@ -355,3 +357,104 @@ python3 -m pytest --version
     "code-runner.executorMap": {
         "python": "/home/pirate/venvs/acc/bin/python -u"
     }
+
+# pytest 输出打印
+-s 只是让 print 能显示；-v 和 -rA 才是让输出真正打印出来的开关
+
+
+完成，并且跑通了真实请求。
+
+## 改了什么
+
+**1. `chapter1/context/config.py`**（第 78–81 行）：新增 `MAAS_API_KEY` 和 `MAAS_BASE_URL`。
+
+```python
+    MAAS_API_KEY: str = os.getenv("MAAS_API_KEY", "")
+    MAAS_BASE_URL: str = os.getenv(
+        "MAAS_BASE_URL", "https://maas.hikvision.com.cn/v1"
+    )
+```
+
+**2. `chapter1/context/.env`**：新建该文件。`.env` 是 `config.py` 通过 `load_dotenv(find_dotenv())` 自动加载的文件。
+
+```dotenv
+# MAAS (Hikvision) - OpenAI-compatible gateway
+MAAS_API_KEY=sk-6a5679a432e248409e2cca04f7c73bc2
+MAAS_BASE_URL=https://maas.hikvision.com.cn/v1
+
+# Make maas the default provider for this experiment
+LLM_PROVIDER=maas
+MODEL_NAME=DeepSeek-V4.1-flash-1017
+```
+
+**3. `agentbook/providers/registry.py`**：**这里才是关键**。
+
+`config.py` 里的 `PROVIDERS` 和 `resolve_backend` 都是从共享包 `agentbook.providers` 导入的，不在 `config.py` 里登记。因此只改 `config.py` 时，`--provider maas` 会报：
+
+```
+ValueError: Unsupported provider: 'maas'.
+```
+
+新增的注册项如下：
+
+```python
+"maas": Provider(
+    name="maas",
+    base_url="https://maas.hikvision.com.cn/v1",
+    default_model="DeepSeek-V4.1-flash-1017",
+    key_vars=("MAAS_API_KEY",),
+    base_url_var="MAAS_BASE_URL",     # 让 .env 里的 BASE_URL 生效
+),
+```
+
+## 验证结果
+
+```
+maas in SUPPORTED_PROVIDERS: True
+LLM_PROVIDER = maas
+model        = DeepSeek-V4.1-flash-1017
+backend      = provider=maas
+  base_url   = https://maas.hikvision.com.cn/v1
+  model      = DeepSeek-V4.1-flash-1017
+  key        = sk-6a5... (35 chars)
+  openrouter = False
+validate()   = True
+```
+
+真实 API 调用：
+
+```
+OK  0.2s  -> '你好'
+```
+
+## 使用方法
+
+```bash
+cd /mnt/d/github/ai-agent-book/chapter1/context
+/home/pirate/venvs/acc/bin/python main.py --mode single --task "你好"
+```
+
+`.env` 里已经设了 `LLM_PROVIDER=maas`，因此不用再加 `--provider`。想临时切换：
+
+```bash
+python main.py --provider kimi --task "你好"
+```
+
+## 两点提醒
+
+**`.env` 已被 git 忽略**
+
+```
+.gitignore:5:.*	chapter1/context/.env
+```
+
+根 `.gitignore` 的 `.*` 规则覆盖了它，所以密钥不会进版本库。
+
+**你要不要把这个改动提交上游？**
+
+`agentbook/providers/registry.py` 是 ai-agent-book 仓库的共享文件，新增 `maas` 会让：
+
+- `d:\github\acc\python\agentbook\providers\registry.py`（你的副本）与上游产生差异
+- `chapter1/context/tests/` 里若有用例断言 `SUPPORTED_PROVIDERS` 的完整列表，可能会失败
+
+要我把 `d:\github\acc\python\agentbook\providers\registry.py` 也同步加一条 `maas` 吗？你之前已经在那里加过，但没有 `base_url_var`，现在正好一并补齐。

@@ -40,6 +40,12 @@ PROVIDERS: dict[str, Provider] = {
         default_model="Qwen/Qwen3.5-397B-A17B",
         key_vars=("SILICONFLOW_API_KEY",),
     ),
+    "maas": Provider(
+        name="maas",
+        base_url="https://maas.hikvision.com.cn/v1",
+        default_model="DeepSeek-V4.1-flash-1017",
+        key_vars=("MAAS_API_KEY",),
+    ),
     "doubao": Provider(
         name="doubao",
         base_url="https://ark.cn-beijing.volces.com/api/v3",

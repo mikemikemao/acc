@@ -1,5 +1,6 @@
 import argparse
 import sys
+import os
 from config import Config,SUPPORTED_PROVIDERS
 from agentbook.providers.resolution import resolve_backend
 import logging
@@ -86,15 +87,26 @@ def main():
         help="结果输出文件路径（single 模式为 JSON 结果，ablation 模式为原始结果 JSON）"
     )
     args = parser.parse_args()
-
+    key = os.getenv("MAAS_API_KEY")
     # The registry knows each provider's key variables, the OpenRouter fallback
     # and which providers need no key at all, so resolve through it rather than
     # maintaining a per-provider chain here. An explicit --api-key still wins.
     try:
-        backend = resolve_backend(args.provider, model=args.model, api_key=args.api_key)
+        backend = resolve_backend("maas", model="single", api_key=key)
     except ValueError as exc:
         logger.error(str(exc))
         sys.exit(1)
+
+    api_key = key or ""
+    if backend.using_openrouter and backend.provider != "openrouter" and not args.api_key:
+        logger.info(
+            f"{args.provider} API key not set; falling back to OpenRouter "
+            "(OPENROUTER_API_KEY). Set the provider key to use it directly."
+        )
+    elif not args.api_key:
+        # Pass the resolved key through; ContextAwareAgent re-resolves and an
+        # empty value would send it down the fallback path instead.
+        api_key = backend.api_key
 
 if __name__ == "__main__":
     main()

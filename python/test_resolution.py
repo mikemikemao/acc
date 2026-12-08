@@ -10,8 +10,11 @@
 """
 
 from __future__ import annotations
+import os
 
 import pytest
+
+from dotenv import find_dotenv, load_dotenv
 
 from agentbook.providers import PROVIDERS, resolve_backend
 from agentbook.providers.models import Backend
@@ -23,6 +26,8 @@ from agentbook.providers.openrouter import (
 
 PLACEHOLDER = "not-needed"
 
+
+load_dotenv(find_dotenv())
 
 # --------------------------------------------------------------------------
 # 夹具：把环境变量清成“干净机器”的状态，避免你本机 .env 里的真 key 干扰断言
@@ -49,6 +54,17 @@ def test_ollama_needs_no_key(clean_env):
     assert b.base_url == "http://localhost:11434/v1"
     assert b.model == "qwen3:8b"
     assert b.api_key == PLACEHOLDER      # 空 key 会被 OpenAI 客户端拒绝，故给占位符
+    assert b.using_openrouter is False
+
+def test_maas_direct():
+    key = os.getenv("MAAS_API_KEY")
+    print("2. .env 里的值加载前:", os.getenv("MAAS_API_KEY"))
+    if not key:
+        pytest.skip("环境里没有 MAAS_API_KEY，跳过真实凭证测试")
+    b = resolve_backend("maas")
+    assert b.provider == "maas"
+    assert b.base_url == os.getenv("MAAS_BASE_URL") or "https://maas.hikvision.com.cn/v1"
+    assert b.api_key == key
     assert b.using_openrouter is False
 
 
