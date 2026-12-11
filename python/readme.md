@@ -316,3 +316,21 @@ python main.py --provider kimi --task "你好"
 - `chapter1/context/tests/` 里若有用例断言 `SUPPORTED_PROVIDERS` 的完整列表，可能会失败
 
 要我把 `d:\github\acc\python\agentbook\providers\registry.py` 也同步加一条 `maas` 吗？你之前已经在那里加过，但没有 `base_url_var`，现在正好一并补齐。
+
+#二、创建目录与虚拟环境
+mkdir -p ~/learn-python/src/learnpy ~/learn-python/tests
+cd ~/learn-python
+uv venv --seed --python 3.12 .venv
+source .venv/bin/activate
+uv pip install -e . pytest pytest-cov ruff      # -e 需要先有 pyproject.toml，见下一步
+
+# 正确配置 pip 源（一次性修好） 
+mkdir -p ~/.config/pip
+cat > ~/.config/pip/pip.conf <<'EOF'
+[global]
+index-url = https://mirrors.aliyun.com/pypi/simple/
+extra-index-url = https://pypi.tuna.tsinghua.edu.cn/simple
+trusted-host = mirrors.aliyun.com
+               pypi.tuna.tsinghua.edu.cn
+timeout = 60
+EOF
